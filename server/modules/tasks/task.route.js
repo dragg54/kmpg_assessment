@@ -9,6 +9,6 @@ taskRoute.post("/", authenticate, taskController.createTask)
 taskRoute.get("/", authenticate, taskController.findTasks)
 taskRoute.get("/:id", authenticate, taskController.findTaskById)
 taskRoute.put("/:id", authenticate, taskController.updateTask)
-taskRoute.delete("/:id/status", authenticate, taskController.updateTaskStatus)
+taskRoute.patch("/:id/status", authenticate, taskController.updateTaskStatus)
 
 export default taskRoute

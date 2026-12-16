@@ -63,6 +63,17 @@ class TaskRepository {
       return result[0];
     };
 
+    summarizeTaskByUser = async (userId) => {
+      const sql = `SELECT
+    COUNT(*) AS total,
+    SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending,
+    SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed,
+    SUM(EstimatedHours) AS totalEstimatedHours
+FROM
+    Tasks ${whereClause} WHERE user.UserID=?`;
+      const [result] = await db.execute(sql, [userId]);
+      return result[0];
+    };
 
     updateTaskStatus = async (data, connection) => {
       const { id, status, changedBy } = data;
@@ -70,7 +81,6 @@ class TaskRepository {
       if (!existingTask) {
         throw new NotFoundError('Task not found');
       }
-
       const updateTaskStatusSql = `UPDATE Tasks SET status=? WHERE id=?`;
       connection.execute(sql, [updateTaskStatusSql, id]);
       await this.auditTaskRepository.createAudit({
@@ -81,6 +91,36 @@ class TaskRepository {
       });
     };
   }
+
+  // •	Write a query identifying users with more than five pending tasks.
+ 
+getUserPendingTasksCountGreaterThanFive = async (userId) => {
+  const sql = `
+    SELECT
+      usr.id,
+      usr.email,
+      COUNT(tsk.id) AS pendingTasksCount
+    FROM Tasks tsk
+    INNER JOIN Users usr ON usr.id = tsk.AssignedTo
+    WHERE tsk.status = 'pending'
+      AND usr.id = ?
+    GROUP BY usr.id, usr.email
+    HAVING COUNT(tsk.id) > 5
+  `;
+
+  const [result] = await db.execute(sql, [userId]);
+
+  return result;
+};
+
+  getUserAssignedTaskCount = (async) => {
+    const sql = `SELECT usr.id, usr.email, 
+     COUNT(*) AS total, 
+     FROM Tasks tsk 
+        INNER JOIN Users usr ON usr.id = tsk.id
+        GROUP BY tsk.UserID
+    `;
+  };
 }
 
 export default TaskRepository;
